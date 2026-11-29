@@ -178,5 +178,10 @@
   "file": "20261121T004341Z.enc.json",
   "label": "nutrition 2026-11-20 correction",
   "at": "20261121T004341Z"
+ },
+ {
+  "file": "20261129T123046Z.enc.json",
+  "label": "Physique 2026-11-29 (after ~2 weeks off plan)",
+  "at": "20261129T123046Z"
  }
 ]
