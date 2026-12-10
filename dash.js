@@ -21,7 +21,7 @@ const pct=v=>(v>0?"+":"")+v.toFixed(1)+"%";
 const r1=v=>Math.round(v*10)/10;
 const sgn=v=>(v>0?"+":"")+r1(v);
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const DAYN={push:"Push",pull:"Pull",legs:"Legs",rehab:"Full Body"};
+const DAYN={push:"Push",pull:"Pull",legs:"Legs"};
 const el=id=>document.getElementById(id);
 
 /* ---------------- crypto (WebCrypto) ---------------- */
@@ -92,7 +92,7 @@ const MUSCLE={pu1:"صدر",pu2:"صدر",pu3:"صدر",pu4:"صدر",pu5:"كتف",p
   aa1:"بطن",aa2:"بطن",ab1:"بطن",ab2:"بطن"};
 const MUSCLE_ORDER=["صدر","كتف","كتف خلفي","تراي","ضهر","أسفل الضهر","باي","أمامية","خلفية ومقعدة","سمانة","جوانب","بطن"];
 function planInfo(id){
-  for(const k of ["push","pull","legs","rehab","absA","absB"]){const x=(D.plans[k]||[]).find(e=>e.id===id);if(x)return{...x,day:k}}
+  for(const k of ["push","pull","legs","absA","absB"]){const x=(D.plans[k]||[]).find(e=>e.id===id);if(x)return{...x,day:k}}
   return null;
 }
 function baselinesFor(id){

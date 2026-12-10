@@ -1,9 +1,9 @@
 /* Rep — core: storage, router, workout logging, summary, settings.
    Data lives in localStorage under KEY (unchanged since v1, so old history keeps working). */
-const DAYS={rehab:{t:"Full Body",ar:"كل الجسم (تأهيل)",d:"تأهيل: صدر وضهر ورجل خفيف",ex:{cardio:true,abs:true}},push:{t:"Push",ar:"الصدر والكتف والتراي",d:"صدر، كتف، تراي",ex:{cardio:true}},pull:{t:"Pull",ar:"الضهر والباي",d:"ضهر، كتف خلفي، باي",ex:{cardio:true}},legs:{t:"Legs",ar:"الرجل",d:"رجل وسمانة",ex:{abs:true}}};
+const DAYS={push:{t:"Push",ar:"الصدر والكتف والتراي",d:"صدر، كتف، تراي",ex:{cardio:true}},pull:{t:"Pull",ar:"الضهر والباي",d:"ضهر، كتف خلفي، باي",ex:{cardio:true}},legs:{t:"Legs",ar:"الرجل",d:"رجل وسمانة",ex:{abs:true}}};
 const UNITS=["كجم","كل ناحية","بلطات","باوند","وزن جسم"];
 const KEY="gym-time-tracker-v1";
-const BUILD="2026-12-10a";
+const BUILD="2026-11-21a";
 const ROTATION=["legs","push","pull"];
 const SKIP_REASONS=["زحمة","وقت","تعب","وجع","تاني"];
 const RIR_OPTS=[["0","0: فشل، مكنتش هعرف أعمل عدة كمان"],["1","1: كان فاضل عدة واحدة"],["2","2: كان فاضل عدتين"],["3","3: كان فاضل 3"],["4+","4 أو أكتر: خفيف"]];
@@ -24,7 +24,6 @@ let D=load();
 })();
 (function migrate(){
   D.fixes=D.fixes||{};
-  if(!D.fixes.rehab1210){if(!D.plans.rehab)D.plans.rehab=JSON.parse(JSON.stringify(DEFAULTS.rehab));D.mode="rehab";D.fixes.rehab1210=true;save()}
   if(!D.fixes.lp2019){D.history.forEach(h=>{if(h.day!=="legs")return;const d=new Date(h.startedAt);if(d.getMonth()!==9||d.getDate()!==15)return;
     const it=h.items.find(x=>x.id==="lg2");if(it&&it.logs.length===4&&it.logs[3].w=="20"&&it.logs[3].r=="19")it.logs.pop()});D.fixes.lp2019=true}
   if(!D.fixes.cardio15){if(D.plans.cardio)D.plans.cardio.minutes=15;D.fixes.cardio15=true}
@@ -102,7 +101,6 @@ function hintFor(ex){
   return"نفس الوزن وحاول تزوّد عدة";
 }
 const nextDayKey=()=>{const H=histAll(),last=H[H.length-1];
-  if(D.mode==="rehab")return "rehab";
   // coach override: "next workout is X" until a workout is started after it was set
   const o=D.nextOverride;if(o&&!(last&&last.startedAt>o.at))return o.day;
   return last?ROTATION[(ROTATION.indexOf(last.day)+1)%3]:"legs"};
@@ -168,7 +166,7 @@ function renderPicker(){
   const WU=D.plans.warmup||DEFAULTS.warmup;
   const names={warmup:`تسخين ${WU.minutes} دقايق`,cardio:`مشاية ${D.plans.cardio.minutes} دقيقة`,abs:"بطن (انت بتختار الأشكال)"};
   root.innerHTML=`<div class="hdr"><div><div class="sub">${dl?"أسبوع الديلود":"اختار تمرينة النهارده"}</div><h1>التمرين</h1></div></div>
-    <div class="seg" role="group" aria-label="اليوم">${(D.mode==="rehab"?["rehab",...ROTATION]:ROTATION).map(k=>`<button data-day="${k}" aria-pressed="${k===pickedDay}">${DAYS[k].t}${k===nd?" •":""}</button>`).join("")}</div>
+    <div class="seg" role="group" aria-label="اليوم">${ROTATION.map(k=>`<button data-day="${k}" aria-pressed="${k===pickedDay}">${DAYS[k].t}${k===nd?" •":""}</button>`).join("")}</div>
     <div class="hero">${IMG(first?imgOf(first.id):"",first?first.name:"")}<div class="in"><div class="lbl">${pickedDay===nd?"التمرين الجاي في الدور":"تمرين مختلف عن الدور"}</div>
       <h2>${DAYS[pickedDay].t}</h2><div class="meta">${DAYS[pickedDay].d} • ${P.filter(x=>!x.optional).length} تمارين</div></div></div>
     <div class="sec"><h2>التمارين</h2></div>
@@ -226,7 +224,7 @@ function changeoverS(){
   if(!xs.length)return 150;
   xs.sort((a,b)=>a-b);return Math.min(300,Math.max(90,xs[Math.floor(xs.length/2)]));
 }
-function planInfo2(id){for(const k of ["push","pull","legs","rehab","absA","absB"]){const x=(D.plans[k]||[]).find(e=>e.id===baseId(id));if(x)return x}return null}
+function planInfo2(id){for(const k of ["push","pull","legs","absA","absB"]){const x=(D.plans[k]||[]).find(e=>e.id===baseId(id));if(x)return x}return null}
 /* remaining time parts for a list of items (skips optional ones you haven't started) */
 function timeParts(items,co){
   let fixed=0;const rests=[];
@@ -550,7 +548,6 @@ function renderSettings(){
       <div style="flex:1"><label for="pName" style="margin:0">الاسم</label><input id="pName" class="fld" style="min-height:40px;padding:6px 10px" value="${esc(D.profile.name||"")}"></div></div>
     <div class="sec"><h2>التمرين</h2></div>
     <div class="list"><a class="row" href="#/settings/exercises" style="color:inherit;text-decoration:none"><div class="grow"><div class="t">التمارين والأهداف</div><span class="s">Push • Pull • Legs • البطن • المشاية</span></div><span class="chev">‹</span></a>
-      <div class="row"><div class="grow"><div class="t">وضع التأهيل (Full Body)</div><span class="s">${D.mode==="rehab"?"شغّال: الجاي دايماً Full Body خفيف":"مقفول: الدورة العادية Legs/Push/Pull"}</span></div><button class="link" id="rehabBtn">${D.mode==="rehab"?"اقفله":"شغّله"}</button></div>
       <div class="row"><div class="grow"><label for="progStart" class="t" style="color:var(--ink);font-size:16px">بداية البرنامج (أسبوع 1)</label><span class="s">8 أسابيع: 7 زيادة وأسبوع ديلود. دلوقتي أسبوع ${programWeek()}</span></div><input id="progStart" type="date" class="fld" style="max-width:160px" value="${prog().start}"></div></div>
     <div class="sec"><h2>الداتا</h2></div>
     <div class="list"><details class="row" style="display:block"><summary style="list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between"><span><span class="t">النسخة الاحتياطية على GitHub</span><span class="s">متشفرة، بترفع بعد كل تمرينة</span></span><span class="chev">‹</span></summary><div id="syncCard" style="margin-top:12px"></div></details>
@@ -562,7 +559,6 @@ function renderSettings(){
     <div class="list"><div class="row"><div class="grow"><div class="t">Rep</div><span class="s">النسخة ${BUILD} • الأهداف ${PLAN_VER}</span></div><button class="btn ghost sm" id="hardRefresh">حدّث الآن</button></div>
       <div class="row"><div class="grow"><span class="s">صور التمارين من free-exercise-db (ملكية عامة). الرسوم البيانية بـ Chart.js (MIT).</span></div></div></div>`;
   $("pName").onchange=()=>{D.profile.name=$("pName").value.trim()||"محمد";save()};
-  $("rehabBtn").onclick=()=>{D.mode=D.mode==="rehab"?"":"rehab";pickedDay=null;save();renderSettings()};
   $("progStart").onchange=()=>{D.program={...(D.program||{}),start:$("progStart").value};save();renderSettings()};
   $("exportBtn").onclick=()=>{$("backup").value=JSON.stringify({plans:D.plans,history:D.history,body:D.body||{},profile:D.profile});copyText($("backup").value,$("exportBtn"))};
   $("importBtn").onclick=()=>{try{const v=JSON.parse($("backup").value);if(!v.plans)throw 0;if(!armed($("importBtn"),"هتستبدل كل حاجة. اضغط تاني"))return;

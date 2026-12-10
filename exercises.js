@@ -490,5 +490,3 @@ const EXMEDIA={
   "video": "https://www.youtube.com/results?search_query=romanian%20deadlift%20proper%20form"
  }
 };
-/* rehab day (Dec 2026) reuses the media of the matching normal exercises */
-(function(){const m={rh1:"pu3",rh2:"pu3",rh3:"pl2",rh4:"pl1",rh5:"lg2",rh6:"lg5",rh7:"lg9"};Object.keys(m).forEach(k=>{if(EXMEDIA[m[k]])EXMEDIA[k]=EXMEDIA[m[k]]})})();
