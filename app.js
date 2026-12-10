@@ -3,7 +3,7 @@
 const DAYS={push:{t:"Push",ar:"الصدر والكتف والتراي",d:"صدر، كتف، تراي",ex:{cardio:true}},pull:{t:"Pull",ar:"الضهر والباي",d:"ضهر، كتف خلفي، باي",ex:{cardio:true}},legs:{t:"Legs",ar:"الرجل",d:"رجل وسمانة",ex:{abs:true}}};
 const UNITS=["كجم","كل ناحية","بلطات","باوند","وزن جسم"];
 const KEY="gym-time-tracker-v1";
-const BUILD="2026-11-21a";
+const BUILD="2026-12-10b";
 const ROTATION=["legs","push","pull"];
 const SKIP_REASONS=["زحمة","وقت","تعب","وجع","تاني"];
 const RIR_OPTS=[["0","0: فشل، مكنتش هعرف أعمل عدة كمان"],["1","1: كان فاضل عدة واحدة"],["2","2: كان فاضل عدتين"],["3","3: كان فاضل 3"],["4+","4 أو أكتر: خفيف"]];
@@ -17,13 +17,18 @@ let D=load();
   if(D.planVer===PLAN_VER)return;
   Object.keys(DEFAULTS).forEach(k=>{
     if(!Array.isArray(DEFAULTS[k])||!Array.isArray(D.plans[k]))return;
-    DEFAULTS[k].forEach(def=>{const mine=D.plans[k].find(x=>x.id===def.id);if(mine)mine.target=def.target;else D.plans[k].push(JSON.parse(JSON.stringify(def)))});
+    DEFAULTS[k].forEach(def=>{const mine=D.plans[k].find(x=>x.id===def.id);if(mine){mine.target=def.target;if(def.w0!==undefined)mine.w0=def.w0;else delete mine.w0}else D.plans[k].push(JSON.parse(JSON.stringify(def)))});
   });
   if(!D.plans.warmup)D.plans.warmup=JSON.parse(JSON.stringify(DEFAULTS.warmup));
   D.planVer=PLAN_VER;save();
 })();
 (function migrate(){
   D.fixes=D.fixes||{};
+  if(!D.fixes.lighter1210){D.reset1210=Date.now();delete D.plans.rehab;D.mode="";
+    const P=D.plans.push||[],i5=P.findIndex(x=>x.id==="pu5"),i10=P.findIndex(x=>x.id==="pu10");
+    if(i10>=0&&i5>=0){const [n]=P.splice(i10,1);P.splice(P.findIndex(x=>x.id==="pu5"),1,n)}
+    const u1=P.find(x=>x.id==="pu1");if(u1)u1.sets=3;P.forEach(x=>{if(["pu7","pu8","pu9"].includes(x.id))x.optional=true});
+    D.fixes.lighter1210=true;save()}
   if(!D.fixes.lp2019){D.history.forEach(h=>{if(h.day!=="legs")return;const d=new Date(h.startedAt);if(d.getMonth()!==9||d.getDate()!==15)return;
     const it=h.items.find(x=>x.id==="lg2");if(it&&it.logs.length===4&&it.logs[3].w=="20"&&it.logs[3].r=="19")it.logs.pop()});D.fixes.lp2019=true}
   if(!D.fixes.cardio15){if(D.plans.cardio)D.plans.cardio.minutes=15;D.fixes.cardio15=true}
@@ -92,9 +97,10 @@ document.addEventListener("pointerdown",unlock,{passive:true});
 
 /* ================= history lookups ================= */
 function lastFor(exId,before=Infinity){const H=histAll();for(let i=H.length-1;i>=0;i--){if(H[i].startedAt>=before)continue;const it=H[i].items.find(x=>x.id===exId&&x.logs&&x.logs.length);if(it)return{it,at:H[i].startedAt}}return null}
-function bestEver(exId){const H=histAll();let b=null,v=0;for(const h of H)for(const x of h.items)if(x.id===exId&&x.logs)for(const l of x.logs){const e=e1(l.w,l.r);if(e>v){v=e;b=l}}return b}
+function bestSet(exId){const H=histAll();let b=null,v=0;for(const h of H)for(const x of h.items)if(x.id===exId&&x.logs)for(const l of x.logs){const e=e1(l.w,l.r);if(e>v){v=e;b=l}}return b}
 function hintFor(ex){
   const L=lastFor(ex.id);if(!L||ex.seconds)return null;
+  if(ex.w0&&L.at<(D.reset1210||0))return"رجوع بعد الإصابة: ابدأ بوزن الهدف (أخف من آخر مرة)";
   const logs=L.it.logs;
   if(logs.length>=ex.sets&&logs.every(x=>+x.r>=ex.hi))return"المرة اللي فاتت وصلت أعلى عدات: زوّد الوزن خطوة";
   if(logs.some(x=>+x.r<ex.lo))return"خليك على نفس الوزن";
@@ -154,6 +160,7 @@ const curIndex=()=>A().items.findIndex(x=>!isDone(x));
 let pickedDay=null,pickedExtras=null,pickedBudget=120,pickedFit=true,justDone=null,justOpened=null;
 
 function defaultRows(x){const L=lastFor(x.id),prev=L?L.it.logs:[];
+  if(x.w0&&(!L||L.at<(D.reset1210||0)))return Array.from({length:x.sets},()=>({w:String(x.w0),r:String(x.lo),done:false}));
   return Array.from({length:x.sets},(_,j)=>{const p=prev[j]||prev[prev.length-1];return{w:p?p.w:"",r:p?p.r:"",done:false}})}
 
 function renderWorkout(){D.active?renderSession():renderPicker()}
@@ -306,7 +313,7 @@ function exOpen(it,i,isCur){
       ${!it.done&&!it.skip?`<div class="ex-body" style="padding-top:0"><button class="link dim" data-skip="${i}">عدّيها</button><div class="chips hidden" id="sk${i}"></div></div>`:""}</div>`;
   const L=lastFor(it.id),prev=L?L.it.logs:[],h=hintFor(it),nd=doneRows(it).length,allDone=nd>=it.sets;
   const bestPrev=prev.reduce((a,l)=>e1(l.w,l.r)>e1(a.w,a.r)?l:a,prev[0]||{w:"",r:""});
-  const bestAll=it.seconds?null:bestEver(it.id);
+  const bestAll=it.seconds?null:bestSet(it.id);
   const unit=it.unit==="كل ناحية"?"ناحية":it.unit==="بلطات"?"بلطات":it.unit==="باوند"?"باوند":it.unit==="وزن جسم"?"وزن":"كجم";
   const activeJ=it.rows.findIndex(r=>!r.done);
   return`<div class="ex${isCur?" cur":""}${justOpened===i?" opening":""}" id="ex${i}">${head}<div class="ex-body">
@@ -372,7 +379,7 @@ function toggleSet(i,j){
   if(r.done){r.done=false;delete r.t;save();renderSession();return}
   if(!r.r){const inp=$("ex"+i).querySelector(`input[data-j="${j}"][data-f="r"]`);if(inp){inp.focus();inp.style.borderColor="var(--warn)"}return}
   r.done=true;r.t=Date.now();justDone=i+"-"+j;checkPR(it,r);
-  {const L=lastFor(it.id),pw=L?Math.max(...L.it.logs.map(l=>parseFloat(l.w)||0)):0,cw=parseFloat(r.w)||0;if(!it.seconds&&pw>0&&cw>0&&cw<pw)toast(`⚠ الوزن ${r.w} أقل من آخر مرة (${pw}). لو غلط، اضغط ✓ تاني وعدّله`)}
+  {const L=lastFor(it.id),pw=L?Math.max(...L.it.logs.map(l=>parseFloat(l.w)||0)):0,cw=parseFloat(r.w)||0;if(!it.seconds&&pw>0&&cw>0&&cw<pw&&L.at>=(D.reset1210||0))toast(`⚠ الوزن ${r.w} أقل من آخر مرة (${pw}). لو غلط، اضغط ✓ تاني وعدّله`)}
   it.rows.forEach((x,k)=>{if(k>j&&!x.done&&!x.touched)x.w=r.w}); // carry a changed weight to untouched sets below
   const allDone=doneRows(it).length>=it.sets,askRir=allDone&&!it.rir&&!it.abs&&!it.seconds;if(allDone){if(askRir)S.open=i;else{S.open=null;justOpened=curIndex()}}save();
   const left=S.items.some(x=>!isDone(x));renderSession();
