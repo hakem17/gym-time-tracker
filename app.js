@@ -3,7 +3,7 @@
 const DAYS={push:{t:"Push",ar:"الصدر والكتف والتراي",d:"صدر، كتف، تراي",ex:{cardio:true}},pull:{t:"Pull",ar:"الضهر والباي",d:"ضهر، كتف خلفي، باي",ex:{cardio:true}},legs:{t:"Legs",ar:"الرجل",d:"رجل وسمانة",ex:{abs:true}}};
 const UNITS=["كجم","كل ناحية","بلطات","باوند","وزن جسم"];
 const KEY="gym-time-tracker-v1";
-const BUILD="2026-12-10b";
+const BUILD="2026-12-10c";
 const ROTATION=["legs","push","pull"];
 const SKIP_REASONS=["زحمة","وقت","تعب","وجع","تاني"];
 const RIR_OPTS=[["0","0: فشل، مكنتش هعرف أعمل عدة كمان"],["1","1: كان فاضل عدة واحدة"],["2","2: كان فاضل عدتين"],["3","3: كان فاضل 3"],["4+","4 أو أكتر: خفيف"]];
@@ -29,6 +29,7 @@ let D=load();
     if(i10>=0&&i5>=0){const [n]=P.splice(i10,1);P.splice(P.findIndex(x=>x.id==="pu5"),1,n)}
     const u1=P.find(x=>x.id==="pu1");if(u1)u1.sets=3;P.forEach(x=>{if(["pu7","pu8","pu9"].includes(x.id))x.optional=true});
     D.fixes.lighter1210=true;save()}
+  if(!D.fixes.fr1210m){const x=(D.plans.push||[]).find(e=>e.id==="pu10");if(x){x.name="كتف أمامي جهاز (Shoulder Press Machine)";x.unit="كجم";x.lo=10;x.hi=12;x.rest=90}D.fixes.fr1210m=true;save()}
   if(!D.fixes.lp2019){D.history.forEach(h=>{if(h.day!=="legs")return;const d=new Date(h.startedAt);if(d.getMonth()!==9||d.getDate()!==15)return;
     const it=h.items.find(x=>x.id==="lg2");if(it&&it.logs.length===4&&it.logs[3].w=="20"&&it.logs[3].r=="19")it.logs.pop()});D.fixes.lp2019=true}
   if(!D.fixes.cardio15){if(D.plans.cardio)D.plans.cardio.minutes=15;D.fixes.cardio15=true}

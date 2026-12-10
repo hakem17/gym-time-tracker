@@ -490,5 +490,3 @@ const EXMEDIA={
   "video": "https://www.youtube.com/results?search_query=romanian%20deadlift%20proper%20form"
  }
 };
-/* cable front raise reuses the front-raise media */
-if(typeof EXMEDIA!=="undefined"&&EXMEDIA.pu5)EXMEDIA.pu10=EXMEDIA.pu5;
